@@ -2,7 +2,8 @@
 The script will do a backup of the Raspberry PI SD card while the system is running and stream 
 the data to a samba share. A cronjob script will do a backup every month.
 
-The data will be compressed with gzip.
+The data will be compressed with gzip. It is uploaded as `*.part` and renamed after success, so an aborted
+run never counts as a backup.
 
 ## Prerequisite
 

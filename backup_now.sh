@@ -15,7 +15,7 @@ NICE=${NICE:-15}
 removeFile() {
   echo "Remove File"
   sleep 30
-  smbclient -U $USER $SMB_MOUNT -c "cd /$TARGET/;del $FILE"
+  smbclient -U $USER $SMB_MOUNT -c "cd /$TARGET/;del $FILE.part"
 }
 
 if [ -x ../rpi-backup-start.sh ]; then
@@ -25,12 +25,26 @@ fi
 
 echo $(date +"%Y-%m-%d %H-%M-%S") Backup to $FILE
 RESULT=ok
-nice -n $NICE dd if=/dev/mmcblk0 bs=$DD_BS | nice -n $NICE gzip - | nice -n $NICE smbclient -U $USER -m $SMB_PROTOCOL -b $SMB_BUFFER $SMB_MOUNT -c "cd /$TARGET/;put - $FILE" || RESULT=failed
+# Upload as .part and rename after success: a half written image never looks like a backup
+smb() {
+  smbclient -U $USER $SMB_MOUNT -c "cd /$TARGET/;$1" 2>/dev/null
+}
+size() {
+  smb "ls $1" | awk -v f="$1" '$1 == f {print $3}'
+}
+# left over from an aborted run
+smb "del $NAME-*-img.gz.part" >/dev/null
 
-# the file must really be there
-BYTES=$(smbclient -U $USER $SMB_MOUNT -c "cd /$TARGET/;ls $FILE" 2>/dev/null | awk -v f="$FILE" '$1 == f {print $3}')
+nice -n $NICE dd if=/dev/mmcblk0 bs=$DD_BS | nice -n $NICE gzip - | nice -n $NICE smbclient -U $USER -m $SMB_PROTOCOL -b $SMB_BUFFER $SMB_MOUNT -c "cd /$TARGET/;put - $FILE.part" || RESULT=failed
+
+BYTES=$(size $FILE.part)
 BYTES=${BYTES:-0}
 [ "$BYTES" -gt 0 ] || RESULT=failed
+if [ $RESULT == ok ]; then
+  [ -n "$(size $FILE)" ] && smb "del $FILE" >/dev/null
+  smb "rename $FILE.part $FILE" >/dev/null
+  [ "$(size $FILE)" == "$BYTES" ] || RESULT=failed
+fi
 [ $RESULT == ok ] || removeFile
 
 if [ -x ../rpi-backup-end.sh ]; then

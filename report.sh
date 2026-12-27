@@ -53,7 +53,7 @@ fi
 if [ -n "$SMB_MOUNT" ]; then
   NAME=${NAME:-$HOSTNAME}
   if list=$(smbclient -U "$USER" "$SMB_MOUNT" -c "cd /$TARGET/;ls" 2>/dev/null); then
-    last=$(printf '%s' "$list" | grep -oE "$NAME-[0-9]{8}" | grep -oE '[0-9]{8}$' | sort | tail -1)
+    last=$(printf '%s' "$list" | grep -oE "$NAME-[0-9]{8}(-[0-9]{4})?-img\.gz( |$)" | cut -d- -f2 | cut -c1-8 | sort | tail -1)
     out="$out backup_share=ok"
     if [ -n "$last" ]; then
       out="$out backup_last=$last backup_age_days=$(( ($(date +%s) - $(date -d "$last" +%s)) / 86400 ))"
