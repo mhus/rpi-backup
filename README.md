@@ -38,7 +38,17 @@ Use the script ```backup_now.sh``` to create a backup with current time and date
 * **DD_BS** The DD block size, default 100M
 * **SMB_PROTOCOL** The used SMB protocol, default SMB3
 * **SMB_BUFFER** The smbclient buffer size, default 1024000
+* **REPORT** Set to 'yes' to report the host and backup state to syslog, see "Status report".
+* **REPORT_APT_UPDATE** Set to 'no' to not run ```apt-get update``` for the report.
 * **AUTO_UPDATE** Set to 'yes' if you trust the source repository and check for an update every time the ```cron.sh``` will be executed.
+
+## Status report
+
+Despite its name the repository also reports the state of the host. With `REPORT=yes` in the config the
+script `report.sh` runs after every `cron.sh` and writes one line to syslog (tag `rpi-report`): OS and end
+of support, pending (security) updates, reboot needed, Pi-hole version and the age of the newest backup.
+Every backup additionally logs `result=ok` or `result=failed`. Forward your syslog to a central server to
+monitor it. Nothing gets installed; only the package lists are refreshed (`REPORT_APT_UPDATE=no` to skip).
 
 ## Start and end scripts
 

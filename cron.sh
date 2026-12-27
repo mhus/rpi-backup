@@ -7,3 +7,9 @@ if [ "x$AUTO_UPDATE" == "xyes" ]; then
 fi
 
 ./backup.sh
+rc=$?
+
+if [ "x$REPORT" == "xyes" ]; then
+  ./report.sh
+fi
+exit $rc
